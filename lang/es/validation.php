@@ -1,0 +1,47 @@
+<?php
+
+return [
+    'boolean' => 'El campo :attribute debe ser verdadero o falso.',
+    'exists' => 'El :attribute seleccionado no existe.',
+    'in' => 'El valor de :attribute no es válido.',
+    'integer' => 'El campo :attribute debe ser un número entero.',
+    'max' => [
+        'numeric' => 'El campo :attribute no puede ser mayor que :max.',
+        'string' => 'El campo :attribute no puede tener más de :max caracteres.',
+    ],
+    'min' => [
+        'numeric' => 'El campo :attribute debe ser al menos :min.',
+        'string' => 'El campo :attribute debe tener al menos :min caracteres.',
+    ],
+    'numeric' => 'El campo :attribute debe ser un número.',
+    'required' => 'El campo :attribute es obligatorio.',
+    'string' => 'El campo :attribute debe ser texto.',
+    'timezone' => 'El campo :attribute debe ser una zona horaria válida.',
+
+    'attributes' => [
+        'partName' => 'nombre de la pieza',
+        'client' => 'cliente',
+        'notes' => 'notas',
+        'weightGrams' => 'peso',
+        'hours' => 'horas',
+        'mins' => 'minutos',
+        'powerKw' => 'consumo',
+        'pricePerKg' => 'precio por kg',
+        'kwhPrice' => 'valor del kWh',
+        'amortizationPct' => 'amortización',
+        'otherPct' => 'otras variables',
+        'profitPct' => 'utilidad',
+        'name' => 'nombre',
+        'power_kw' => 'consumo',
+        'price_per_kg' => 'precio por kg',
+        'type' => 'tipo',
+        'brand' => 'marca',
+        'kwh_price' => 'valor del kWh',
+        'amortization_pct' => 'amortización',
+        'other_pct' => 'otras variables',
+        'profit_pct' => 'utilidad',
+        'currency_symbol' => 'símbolo de moneda',
+        'decimals' => 'decimales',
+        'timezone' => 'zona horaria',
+    ],
+];
