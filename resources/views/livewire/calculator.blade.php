@@ -153,7 +153,7 @@
                                 <dd class="tabular-nums font-medium">{{ money($result->withOther) }}</dd>
                             </div>
                             <div class="flex justify-between text-slate-500">
-                                <dt>+ Utilidad ({{ num($input->profitPct) }}%)</dt>
+                                <dt>Ganancia (utilidad {{ num($input->profitPct) }}%)</dt>
                                 <dd class="tabular-nums">{{ money($result->finalPrice - $result->withOther) }}</dd>
                             </div>
                         </dl>

@@ -68,8 +68,8 @@
                     <td class="table-td font-medium text-slate-900">{{ $filament->name }}</td>
                     <td class="table-td">{{ $filament->type ?? '—' }}</td>
                     <td class="table-td">{{ $filament->brand ?? '—' }}</td>
-                    <td class="table-td text-right tabular-nums">{{ money($filament->price_per_kg) }}</td>
-                    <td class="table-td text-right tabular-nums">{{ $filament->quotes_count }}</td>
+                    <td class="table-td text-right tabular-nums whitespace-nowrap">{{ money($filament->price_per_kg) }}</td>
+                    <td class="table-td text-right tabular-nums whitespace-nowrap">{{ $filament->quotes_count }}</td>
                     <td class="table-td">
                         <button type="button" wire:click="toggle({{ $filament->id }})"
                                 @class(['rounded-full px-2 py-0.5 text-xs font-medium', 'bg-green-100 text-green-700' => $filament->active, 'bg-slate-200 text-slate-600' => ! $filament->active])>

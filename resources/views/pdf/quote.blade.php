@@ -14,7 +14,7 @@
         table.data { width: 100%; border-collapse: collapse; margin-bottom: 18px; }
         table.data th { text-align: left; font-size: 10px; text-transform: uppercase; color: #64748b; border-bottom: 1px solid #cbd5e1; padding: 6px 4px; }
         table.data td { padding: 6px 4px; border-bottom: 1px solid #e2e8f0; }
-        .right { text-align: right; }
+        .right, table.data th.right { text-align: right; }
         .total { background: #2563eb; color: #fff; padding: 12px 14px; }
         .total .label { font-size: 10px; text-transform: uppercase; }
         .total .amount { font-size: 22px; font-weight: bold; }
@@ -63,7 +63,7 @@
         <tr><td><strong>Costo de impresión</strong></td><td class="right"><strong>{{ money($quote->base_cost) }}</strong></td></tr>
         <tr><td>Con amortización y mantención (+{{ num($quote->amortization_pct) }} %)</td><td class="right">{{ money($quote->with_amortization) }}</td></tr>
         <tr><td>Con otras variables (+{{ num($quote->other_pct) }} %)</td><td class="right">{{ money($quote->with_other) }}</td></tr>
-        <tr><td>Utilidad (+{{ num($quote->profit_pct) }} %)</td><td class="right">{{ money($quote->final_price - $quote->with_other) }}</td></tr>
+        <tr><td>Ganancia (utilidad +{{ num($quote->profit_pct) }} %)</td><td class="right">{{ money($quote->final_price - $quote->with_other) }}</td></tr>
         </tbody>
     </table>
 @endif

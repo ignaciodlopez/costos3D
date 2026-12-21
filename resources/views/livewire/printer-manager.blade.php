@@ -51,8 +51,8 @@
             @forelse ($printers as $printer)
                 <tr wire:key="printer-{{ $printer->id }}" @class(['opacity-50' => ! $printer->active])>
                     <td class="table-td font-medium text-slate-900">{{ $printer->name }}</td>
-                    <td class="table-td text-right tabular-nums">{{ num($printer->power_kw, 4) }} kW</td>
-                    <td class="table-td text-right tabular-nums">{{ $printer->quotes_count }}</td>
+                    <td class="table-td text-right tabular-nums whitespace-nowrap">{{ num($printer->power_kw, 4) }} kW</td>
+                    <td class="table-td text-right tabular-nums whitespace-nowrap">{{ $printer->quotes_count }}</td>
                     <td class="table-td">
                         <button type="button" wire:click="toggle({{ $printer->id }})"
                                 @class(['rounded-full px-2 py-0.5 text-xs font-medium', 'bg-green-100 text-green-700' => $printer->active, 'bg-slate-200 text-slate-600' => ! $printer->active])>

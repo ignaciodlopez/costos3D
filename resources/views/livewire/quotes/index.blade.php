@@ -53,10 +53,10 @@
                         <a href="{{ route('quotes.show', $quote) }}" wire:navigate class="hover:text-brand-600 hover:underline">{{ $quote->part_name }}</a>
                     </td>
                     <td class="table-td">{{ $quote->client ?? '—' }}</td>
-                    <td class="table-td text-right tabular-nums">{{ num($quote->weight_grams) }} g</td>
+                    <td class="table-td text-right tabular-nums whitespace-nowrap">{{ num($quote->weight_grams) }} g</td>
                     <td class="table-td text-right tabular-nums whitespace-nowrap">{{ $quote->durationLabel() }}</td>
-                    <td class="table-td text-right tabular-nums">{{ money($quote->with_other) }}</td>
-                    <td class="table-td text-right tabular-nums font-semibold text-slate-900">{{ money($quote->final_price) }}</td>
+                    <td class="table-td text-right tabular-nums whitespace-nowrap">{{ money($quote->with_other) }}</td>
+                    <td class="table-td text-right tabular-nums whitespace-nowrap font-semibold text-slate-900">{{ money($quote->final_price) }}</td>
                     <td class="table-td text-right whitespace-nowrap">
                         <a href="{{ route('quotes.show', $quote) }}" wire:navigate class="btn-secondary px-3 py-1">Ver</a>
                         <button type="button" class="btn-danger px-3 py-1" wire:click="delete({{ $quote->id }})"
