@@ -22,3 +22,7 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Artefactos de NativePHP (build y binarios descargados)
+/nativephp/electron
+/nativephp/binaries

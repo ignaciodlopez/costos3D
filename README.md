@@ -1,59 +1,102 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Costos3D
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+App de escritorio para Windows que calcula el costo y el precio de venta de impresiones 3D FDM.
+Replica la planilla `ARTILLERY.xlsx` y le suma impresoras, filamentos, historial de cotizaciones y exportación a PDF/CSV.
 
-## About Laravel
+Hecha con **Laravel 12 + NativePHP Desktop 2 (Electron) + Livewire 4 + Tailwind 4 + SQLite**.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Cómo calcula
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+```
+energía          = horas × kW de la impresora × valor del kWh
+material         = gramos / 1000 × valor del kg de filamento
+costo base       = energía + material                       (D20 del Excel)
+con amortización = costo base × (1 + amortización %)        (D21)
+con otros        = con amortización × (1 + otros %)         (D22)
+precio final     = con otros × (1 + utilidad %)             (D23)
+```
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Los porcentajes se aplican en cadena, igual que en el Excel. La lógica está en
+[`app/Services/CostCalculator.php`](app/Services/CostCalculator.php) y el test
+[`tests/Unit/CostCalculatorTest.php`](tests/Unit/CostCalculatorTest.php) verifica que da los mismos valores que la planilla
+(400 g, 960 min → 10.751,20 / 15.051,68 / 21.072,35 / 42.144,70).
 
-## Learning Laravel
+## Pantallas
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+| Pantalla | Qué hace |
+|---|---|
+| **Calculadora** | Peso + tiempo (h/min) → resultado en vivo. Elegís impresora y filamento, o escribís valores a mano. Los márgenes se pueden ajustar solo para esa pieza. |
+| **Historial** | Cotizaciones guardadas, con búsqueda, filtro por fecha y exportación a CSV (se abre en Excel). |
+| **Detalle** | PDF para el cliente (solo precio) o PDF con desglose; "Recotizar con precios actuales". |
+| **Impresoras / Filamentos** | Alta, edición, activar/desactivar y baja. Borrarlos no afecta a las cotizaciones guardadas. |
+| **Configuración** | Valor del kWh, % de amortización, otros y utilidad, moneda, decimales y zona horaria. |
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Cada cotización guarda una copia de los precios usados: si después cambia el filamento o la luz, el historial no se altera.
 
-## Laravel Sponsors
+## Requisitos para desarrollar
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+- **PHP 8.3 o superior** (NativePHP Desktop 2 no funciona con 8.2). En esta máquina está en `C:\php84\php.exe`,
+  aparte del PHP 8.2 de XAMPP, que queda intacto.
+- Composer, Node.js 22+ y npm.
 
-### Premium Partners
+```bash
+# usar el PHP 8.4 (el "php" del PATH es el 8.2 de XAMPP)
+alias php84=/c/php84/php.exe
+alias composer84="/c/php84/php.exe /c/ProgramData/ComposerSetup/bin/composer.phar"
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+composer84 install
+npm install && npm run build
+cp .env.example .env && php84 artisan key:generate
+php84 artisan migrate
+```
 
-## Contributing
+### Correr la app de escritorio
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```bash
+php84 artisan native:migrate          # en desarrollo NativePHP no migra solo
+php84 artisan native:run -D           # abre la ventana (-D = sin reinstalar dependencias npm)
+```
 
-## Code of Conduct
+Si al arrancar aparece **"Error: Electron uninstall"**, el binario de Electron no se descargó durante `npm install`:
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+node vendor/nativephp/desktop/resources/electron/node_modules/electron/install.js
+```
 
-## Security Vulnerabilities
+### Probar en el navegador (más rápido para la interfaz)
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```bash
+php84 artisan serve      # http://127.0.0.1:8000 (el diálogo "Guardar como" se reemplaza por una descarga)
+```
 
-## License
+### Tests
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```bash
+php84 artisan test
+```
+
+## Generar el instalador
+
+```bash
+php84 artisan native:build win x64
+```
+
+El instalador queda en `nativephp/electron/dist/Costos3D-<versión>-setup.exe` (unos 150 MB, ignorado por git).
+Para una nueva versión, subí `NATIVEPHP_APP_VERSION` en `.env`.
+El build corre `npm run build` antes de empaquetar, incluye su propio PHP 8.4 y en la app instalada
+quita `APP_ENV` y `APP_DEBUG` del `.env`, así que corre en modo producción.
+
+En la PC donde se instala, los datos (base SQLite) quedan en `%APPDATA%\costos3d\` y se conservan al actualizar la app.
+El instalador no está firmado: Windows SmartScreen puede advertirlo la primera vez ("Más información → Ejecutar de todas formas").
+
+## Estructura
+
+```
+app/Services/CostCalculator.php   cálculo (sin base de datos)
+app/Services/FileSaver.php        diálogo nativo "Guardar como" / descarga en el navegador
+app/Livewire/                     pantallas
+app/Models/                       Printer, Filament, Quote, Setting
+app/Providers/NativeAppServiceProvider.php   ventana y menú de Windows
+database/migrations/2026_12_20_000001_create_costing_tables.php   tablas + valores iniciales del Excel
+resources/views/pdf/quote.blade.php          plantilla del PDF
+```

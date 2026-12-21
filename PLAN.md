@@ -1,5 +1,10 @@
 # Plan: Costos3D, app de escritorio para Windows con NativePHP
 
+> **Estado (20/12/2026): fases 0 a 5 implementadas.** Ver README.md para uso y build.
+> Cambios respecto del plan: Livewire 4 (no 3), PHPUnit en lugar de Pest, PHP 8.4 portátil en `C:\php84`
+> (NativePHP Desktop 2 exige PHP 8.3 o más), exportación CSV del historial adelantada desde la v1.1,
+> y dos variantes de PDF (para el cliente y con desglose).
+
 App de escritorio para calcular el costo de una impresión 3D FDM. Replica la lógica de `ARTILLERY.xlsx` y le suma gestión de impresoras y filamentos y un historial de cotizaciones.
 
 ---
