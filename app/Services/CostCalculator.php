@@ -2,6 +2,9 @@
 
 namespace App\Services;
 
+use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
+
 /**
  * Replica las fórmulas de ARTILLERY.xlsx (Costo de Impresión 3D FDM).
  *
@@ -11,18 +14,27 @@ namespace App\Services;
  *   D23 precio final     = D22 × (1 + utilidad)
  *
  * Los porcentajes son acumulativos: cada uno se aplica sobre el paso anterior.
+ * Todo se calcula con decimales exactos; solo se redondea al dividir, a 10 decimales.
  */
 final class CostCalculator
 {
+    private const SCALE = 10;
+
     public function calculate(CostInput $in): CostBreakdown
     {
-        $energy = ($in->minutes / 60) * $in->powerKw * $in->kwhPrice;
-        $material = ($in->weightGrams / 1000) * $in->filamentPricePerKg;
-        $base = $energy + $material;
+        $energy = $in->minutes
+            ->multipliedBy($in->powerKw)
+            ->multipliedBy($in->kwhPrice)
+            ->dividedBy(60, self::SCALE, RoundingMode::HalfUp);
 
-        $withAmortization = $base * (1 + $in->amortizationPct / 100);
-        $withOther = $withAmortization * (1 + $in->otherPct / 100);
-        $final = $withOther * (1 + $in->profitPct / 100);
+        $material = $in->weightGrams
+            ->multipliedBy($in->filamentPricePerKg)
+            ->dividedBy(1000, self::SCALE, RoundingMode::HalfUp);
+
+        $base = $energy->plus($material);
+        $withAmortization = $this->addPercentage($base, $in->amortizationPct);
+        $withOther = $this->addPercentage($withAmortization, $in->otherPct);
+        $final = $this->addPercentage($withOther, $in->profitPct);
 
         return new CostBreakdown(
             energyCost: $energy,
@@ -32,5 +44,11 @@ final class CostCalculator
             withOther: $withOther,
             finalPrice: $final,
         );
+    }
+
+    /** valor × (1 + pct/100) */
+    private function addPercentage(BigDecimal $value, BigDecimal $pct): BigDecimal
+    {
+        return $value->multipliedBy($pct->plus(100))->dividedBy(100, self::SCALE, RoundingMode::HalfUp);
     }
 }

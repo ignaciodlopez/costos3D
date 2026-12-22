@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Backup;
 use App\Livewire\Calculator;
 use App\Livewire\FilamentManager;
 use App\Livewire\PrinterManager;
@@ -13,3 +14,4 @@ Route::livewire('/cotizaciones/{quote}', Quotes\Show::class)->name('quotes.show'
 Route::livewire('/impresoras', PrinterManager::class)->name('printers');
 Route::livewire('/filamentos', FilamentManager::class)->name('filaments');
 Route::livewire('/configuracion', SettingsForm::class)->name('settings');
+Route::livewire('/copia-de-seguridad', Backup::class)->name('backup');

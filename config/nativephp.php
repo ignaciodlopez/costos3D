@@ -73,6 +73,8 @@ return [
         // La app instalada corre en producción (sin modo debug).
         'APP_ENV',
         'APP_DEBUG',
+        // Cada instalación genera su propia clave (App\Support\InstallationKey).
+        'APP_KEY',
         'AWS_*',
         'AZURE_*',
         'GITHUB_*',
@@ -186,14 +188,8 @@ return [
     /**
      * The queue workers that get auto-started on your application start.
      */
-    'queue_workers' => [
-        'default' => [
-            'queues' => ['default'],
-            'memory_limit' => 128,
-            'timeout' => 60,
-            'sleep' => 3,
-        ],
-    ],
+    // La app no usa colas: sin workers no queda un proceso PHP extra corriendo de fondo.
+    'queue_workers' => [],
 
     /**
      * Electron keeps an eye on the PHP server behind your app's windows.

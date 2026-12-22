@@ -2,10 +2,10 @@
 <html lang="es">
 <head>
     <meta charset="utf-8">
-    <title>Cotización {{ str_pad($quote->id, 4, '0', STR_PAD_LEFT) }}</title>
+    <title>Cotización {{ $quote->number() }}</title>
     <style>
         @page { margin: 32px 40px; }
-        body { font-family: 'DejaVu Sans', sans-serif; font-size: 11px; color: #1e293b; }
+        body { font-family: 'Segoe UI', 'DejaVu Sans', sans-serif; font-size: 11px; color: #1e293b; }
         h1 { font-size: 20px; margin: 0 0 4px; }
         .muted { color: #64748b; }
         .header { border-bottom: 2px solid #2563eb; padding-bottom: 10px; margin-bottom: 18px; }
@@ -28,7 +28,7 @@
         <tr>
             <td><span class="brand">Costos3D</span><br><span class="muted">Cotización de impresión 3D</span></td>
             <td class="right">
-                <strong>Cotización N° {{ str_pad($quote->id, 4, '0', STR_PAD_LEFT) }}</strong><br>
+                <strong>Cotización N° {{ $quote->number() }}</strong><br>
                 <span class="muted">{{ local_datetime($quote->created_at, 'd/m/Y') }}</span>
             </td>
         </tr>
@@ -58,12 +58,12 @@
     <table class="data">
         <thead><tr><th>Desglose de costos</th><th class="right">Importe</th></tr></thead>
         <tbody>
-        <tr><td>Energía ({{ num($quote->minutes / 60 * $quote->power_kw, 2) }} kWh × {{ money($quote->kwh_price, 2) }})</td><td class="right">{{ money($quote->energy_cost) }}</td></tr>
+        <tr><td>Energía ({{ num($quote->energyKwh(), 2) }} kWh × {{ money($quote->kwh_price, 2) }})</td><td class="right">{{ money($quote->energy_cost) }}</td></tr>
         <tr><td>Material ({{ num($quote->weight_grams) }} g × {{ money($quote->price_per_kg) }}/kg)</td><td class="right">{{ money($quote->material_cost) }}</td></tr>
         <tr><td><strong>Costo de impresión</strong></td><td class="right"><strong>{{ money($quote->base_cost) }}</strong></td></tr>
         <tr><td>Con amortización y mantención (+{{ num($quote->amortization_pct) }} %)</td><td class="right">{{ money($quote->with_amortization) }}</td></tr>
         <tr><td>Con otras variables (+{{ num($quote->other_pct) }} %)</td><td class="right">{{ money($quote->with_other) }}</td></tr>
-        <tr><td>Ganancia (utilidad +{{ num($quote->profit_pct) }} %)</td><td class="right">{{ money($quote->final_price - $quote->with_other) }}</td></tr>
+        <tr><td>Ganancia (utilidad +{{ num($quote->profit_pct) }} %)</td><td class="right">{{ money($quote->profit()) }}</td></tr>
         </tbody>
     </table>
 @endif

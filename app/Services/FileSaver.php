@@ -2,8 +2,8 @@
 
 namespace App\Services;
 
-use Native\Desktop\Dialog;
-use Native\Desktop\Facades\Shell;
+use App\Contracts\SaveFileDialog;
+use App\Support\NativeRuntime;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -14,28 +14,28 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class FileSaver
 {
+    public function __construct(private readonly SaveFileDialog $dialog) {}
+
     /**
-     * @param  array<string>  $extensions
+     * @param  array<int, string>  $extensions
      * @return StreamedResponse|string|null Respuesta de descarga, ruta guardada, o null si se canceló.
      */
     public function save(string $filename, string $contents, string $filterName, array $extensions): StreamedResponse|string|null
     {
-        if (! config('nativephp-internal.running')) {
-            return response()->streamDownload(fn () => print ($contents), $filename);
+        if (! NativeRuntime::isRunning()) {
+            return response()->streamDownload(function () use ($contents) {
+                echo $contents;
+            }, $filename);
         }
 
-        $path = Dialog::new()
-            ->title('Guardar como')
-            ->defaultPath($filename)
-            ->filter($filterName, $extensions)
-            ->save();
+        $path = $this->dialog->ask($filename, $filterName, $extensions);
 
-        if (! $path) {
+        if ($path === null) {
             return null;
         }
 
         file_put_contents($path, $contents);
-        Shell::showInFolder($path);
+        $this->dialog->reveal($path);
 
         return $path;
     }

@@ -1,71 +1,110 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es-AR">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title ?? 'Costos3D' }}</title>
+    {{-- Tema antes de pintar, para que no haya un destello claro. Oscuro por defecto; se cambia desde el menú. --}}
+    <script>
+        try { document.documentElement.dataset.theme = localStorage.getItem('theme') === 'light' ? 'light' : 'dark'; }
+        catch (e) { document.documentElement.dataset.theme = 'dark'; }
+    </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="h-screen overflow-hidden bg-slate-100 font-sans text-slate-900 antialiased">
+<body class="h-screen overflow-hidden">
 @php
+    // Secciones de uso frecuente. Copia de seguridad vive dentro de Configuración.
     $nav = [
-        ['route' => 'calculator', 'label' => 'Calculadora', 'match' => 'calculator',
-         'icon' => 'M4 3h16v18H4zM8 7h8M8 11h2m3 0h3M8 15h2m3 0h3M8 19h2m3 0h3'],
-        ['route' => 'quotes.index', 'label' => 'Historial', 'match' => 'quotes.*',
-         'icon' => 'M12 8v4l3 2M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5'],
-        ['route' => 'printers', 'label' => 'Impresoras', 'match' => 'printers',
-         'icon' => 'M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2M6 14h12v7H6z'],
-        ['route' => 'filaments', 'label' => 'Filamentos', 'match' => 'filaments',
-         'icon' => 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zm0-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6z'],
-        ['route' => 'settings', 'label' => 'Configuración', 'match' => 'settings',
-         'icon' => 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6'],
+        ['route' => 'calculator', 'label' => 'Cotización', 'match' => 'calculator', 'icon' => 'quote'],
+        ['route' => 'quotes.index', 'label' => 'Historial', 'match' => 'quotes.*', 'icon' => 'history'],
+        ['route' => 'printers', 'label' => 'Impresoras', 'match' => 'printers', 'icon' => 'printer'],
+        ['route' => 'filaments', 'label' => 'Filamentos', 'match' => 'filaments', 'icon' => 'spool'],
+        ['route' => 'settings', 'label' => 'Configuración', 'match' => ['settings', 'backup'], 'icon' => 'settings'],
     ];
 @endphp
+
+<a href="#contenido" class="sr-only z-50 rounded-md bg-surface px-3 py-2 font-medium focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
+    Saltar al contenido
+</a>
+
 <div class="flex h-full">
-    <aside class="flex w-56 shrink-0 flex-col bg-slate-900 text-slate-300">
-        <div class="flex items-center gap-2 px-5 py-5">
-            <svg class="size-7 text-brand-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.7z"/>
-                <path d="M3.3 7 12 12l8.7-5M12 22V12"/>
-            </svg>
-            <div>
-                <div class="text-base font-semibold text-white">Costos3D</div>
-                <div class="text-xs text-slate-400">Impresión FDM</div>
-            </div>
+    {{-- Con ventanas angostas el menú queda solo con íconos; el texto sigue disponible para lectores de pantalla. --}}
+    <aside class="flex w-52 shrink-0 flex-col border-r border-line bg-surface max-[960px]:w-14">
+        <div class="flex h-14 items-center gap-2 border-b border-line px-4 max-[960px]:justify-center max-[960px]:px-0">
+            <span class="grid size-7 shrink-0 place-items-center rounded-md bg-action text-xs font-bold text-white" aria-hidden="true">3D</span>
+            <span class="text-lg font-semibold max-[960px]:sr-only">Costos3D</span>
         </div>
 
-        <nav class="flex-1 space-y-1 px-3">
+        <nav aria-label="Principal" class="flex-1 space-y-1 p-2">
             @foreach ($nav as $item)
-                @php $active = request()->routeIs($item['match']); @endphp
-                <a href="{{ route($item['route']) }}" wire:navigate
-                   @class([
-                       'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition',
-                       'bg-slate-800 text-white' => $active,
-                       'hover:bg-slate-800/60 hover:text-white' => ! $active,
-                   ])>
-                    <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="{{ $item['icon'] }}"/>
-                    </svg>
-                    {{ $item['label'] }}
+                <a href="{{ route($item['route']) }}" wire:navigate class="nav-link max-[960px]:justify-center max-[960px]:px-0"
+                   title="{{ $item['label'] }}"
+                   @if (request()->routeIs($item['match'])) aria-current="page" @endif>
+                    <x-icon :name="$item['icon']" class="size-[18px] shrink-0"/>
+                    <span class="max-[960px]:sr-only">{{ $item['label'] }}</span>
                 </a>
             @endforeach
         </nav>
 
-        <div class="px-5 py-4 text-xs text-slate-500">v{{ config('nativephp.version') }}</div>
+        <div class="space-y-2 border-t border-line p-2 text-xs text-ink-soft">
+            {{-- Interruptor de tema: la preferencia se guarda en este equipo. --}}
+            <button type="button" class="nav-link w-full max-[960px]:justify-center max-[960px]:px-0"
+                    x-data="{ dark: (() => { try { return localStorage.getItem('theme') !== 'light' } catch (e) { return true } })() }"
+                    x-on:click="dark = !dark; document.documentElement.dataset.theme = dark ? 'dark' : 'light'; try { localStorage.setItem('theme', dark ? 'dark' : 'light') } catch (e) {}"
+                    x-bind:aria-pressed="dark.toString()" title="Tema oscuro">
+                <x-icon name="moon" class="size-[18px] shrink-0"/>
+                <span class="max-[960px]:sr-only">Tema oscuro</span>
+                <span class="ml-auto text-xs max-[960px]:sr-only" x-text="dark ? 'Sí' : 'No'"></span>
+            </button>
+            <p class="px-2 max-[960px]:px-0 max-[960px]:text-center"><span class="max-[960px]:sr-only">Versión </span>{{ config('nativephp.version') }}</p>
+        </div>
     </aside>
 
-    <main class="flex-1 overflow-y-auto">
-        <div class="mx-auto max-w-6xl px-8 py-6">
-            @if (session('status'))
-                <div class="mb-4 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800"
-                     x-data="{ show: true }" x-show="show" x-init="setTimeout(() => show = false, 4000)">
-                    {{ session('status') }}
-                </div>
-            @endif
-
+    <main id="contenido" class="@container min-w-0 flex-1 overflow-y-auto">
+        <div class="mx-auto w-full max-w-6xl px-6 py-6 @3xl:px-8">
             {{ $slot }}
         </div>
     </main>
 </div>
+
+{{-- Avisos de guardado y errores: no tapan el contenido y se anuncian sin interrumpir. --}}
+<div x-data="notifications(@js(array_values(array_filter([
+         session('status') ? ['message' => session('status'), 'type' => 'success'] : null,
+         session('error') ? ['message' => session('error'), 'type' => 'error'] : null,
+     ]))))"
+     x-on:notify.window="add($event.detail.message, $event.detail.type ?? 'success')"
+     class="pointer-events-none fixed right-4 bottom-4 z-40 flex w-[min(26rem,calc(100vw-2rem))] flex-col gap-2"
+     aria-live="polite" aria-atomic="false">
+    <template x-for="item in items" :key="item.id">
+        <div class="pointer-events-auto bg-surface shadow-sm"
+             :role="item.type === 'error' ? 'alert' : 'status'">
+            <div class="alert" :class="item.type === 'error' ? 'alert-danger' : 'alert-success'">
+                <span class="mt-0.5" aria-hidden="true">
+                    <x-icon name="check" x-show="item.type !== 'error'"/>
+                    <x-icon name="alert" x-show="item.type === 'error'"/>
+                </span>
+                <p class="min-w-0 flex-1 break-words" x-text="item.message"></p>
+                <button type="button" class="-m-1 rounded-sm p-1 hover:bg-subtle" x-on:click="remove(item.id)" aria-label="Cerrar aviso">
+                    <x-icon name="close"/>
+                </button>
+            </div>
+        </div>
+    </template>
+</div>
+
+{{-- Confirmaciones: <dialog> nativo. El botón seguro (cancelar) recibe el foco primero. --}}
+<dialog id="confirm-dialog" class="confirm-dialog" x-data
+        aria-labelledby="confirm-title" aria-describedby="confirm-message"
+        x-on:close="$store.confirm.run = null">
+    <div class="p-5">
+        <h2 id="confirm-title" class="section-title" x-text="$store.confirm.title"></h2>
+        <p id="confirm-message" class="mt-2 whitespace-pre-line text-ink-soft" x-text="$store.confirm.message"></p>
+    </div>
+    <div class="flex justify-end gap-2 rounded-b-lg border-t border-line bg-canvas px-5 py-3">
+        <button type="button" class="btn-secondary" autofocus x-on:click="$store.confirm.close()" x-text="$store.confirm.cancelLabel"></button>
+        <button type="button" :class="$store.confirm.tone === 'danger' ? 'btn-danger' : 'btn-primary'"
+                x-on:click="$store.confirm.accept()" x-text="$store.confirm.confirmLabel"></button>
+    </div>
+</dialog>
 </body>
 </html>

@@ -1,89 +1,80 @@
 <div>
-    <header class="mb-6 flex items-end justify-between">
-        <div>
-            <h1 class="text-2xl font-semibold">Filamentos</h1>
-            <p class="text-sm text-slate-500">El precio por kilo varía según el tipo de filamento y la marca.</p>
-        </div>
-        @unless ($showForm)
-            <button type="button" class="btn-primary" wire:click="create">+ Nuevo filamento</button>
-        @endunless
-    </header>
+    <x-page-header title="Filamentos"
+                   description="Cada filamento guarda su precio por kilo. La calculadora lo usa como valor inicial y lo podés cambiar para una cotización puntual.">
+        <x-slot:actions>
+            @unless ($showForm)
+                <button type="button" class="btn-primary" wire:click="create">Agregar filamento</button>
+            @endunless
+        </x-slot:actions>
+    </x-page-header>
 
     @if ($showForm)
-        <form wire:submit="save" class="card mb-6">
-            <h2 class="mb-4 text-base font-semibold">{{ $editingId ? 'Editar filamento' : 'Nuevo filamento' }}</h2>
-            <div class="grid gap-5 md:grid-cols-4">
-                <div class="md:col-span-2">
-                    <label class="field-label" for="name">Nombre</label>
-                    <input id="name" type="text" class="field-input" wire:model="name" placeholder="PLA Negro" autofocus>
-                    @error('name') <p class="field-error">{{ $message }}</p> @enderror
-                </div>
-                <div>
-                    <label class="field-label" for="type">Tipo</label>
-                    <select id="type" class="field-input" wire:model="type">
-                        @foreach ($types as $t)
-                            <option value="{{ $t }}">{{ $t }}</option>
-                        @endforeach
-                    </select>
-                    @error('type') <p class="field-error">{{ $message }}</p> @enderror
-                </div>
-                <div>
-                    <label class="field-label" for="brand">Marca</label>
-                    <input id="brand" type="text" class="field-input" wire:model="brand" placeholder="Opcional">
-                    @error('brand') <p class="field-error">{{ $message }}</p> @enderror
-                </div>
-                <div>
-                    <label class="field-label" for="price_per_kg">Precio por kg</label>
-                    <input id="price_per_kg" type="text" inputmode="decimal" class="field-input" wire:model="price_per_kg" placeholder="23000">
-                    @error('price_per_kg') <p class="field-error">{{ $message }}</p> @enderror
-                </div>
+        <x-catalog-form :title="$form->filament ? 'Editar filamento' : 'Agregar filamento'"
+                        :submit-label="$form->filament ? 'Guardar cambios' : 'Agregar filamento'">
+            <x-field name="form.name" label="Nombre" class="@2xl:col-span-2" wire:model="form.name"
+                     placeholder="Ej.: PLA negro" maxlength="100"/>
+            <x-field name="form.type" as="select" label="Tipo" wire:model="form.type">
+                @foreach ($types as $t)
+                    <option value="{{ $t }}">{{ $t }}</option>
+                @endforeach
+            </x-field>
+            <x-field name="form.price_per_kg" label="Precio por kg" prefix="$" :interpret="$form->price_per_kg"
+                     wire:model.live.debounce.400ms="form.price_per_kg" inputmode="decimal" placeholder="23000"/>
+            <x-field name="form.brand" label="Marca" optional class="@2xl:col-span-2" wire:model="form.brand" maxlength="60"/>
+            <div class="@2xl:col-span-4">
+                <label class="inline-flex items-center gap-2">
+                    <input type="checkbox" wire:model="form.active" class="check">
+                    Activo: aparece en la calculadora
+                </label>
             </div>
-            <label class="mt-4 inline-flex items-center gap-2 text-sm">
-                <input type="checkbox" wire:model="active" class="size-4 rounded border-slate-300">
-                Activo (aparece en la calculadora)
-            </label>
-            <div class="mt-5 flex gap-3">
-                <button type="submit" class="btn-primary">Guardar</button>
-                <button type="button" class="btn-secondary" wire:click="cancel">Cancelar</button>
-            </div>
-        </form>
+        </x-catalog-form>
     @endif
 
-    <div class="card overflow-hidden p-0">
-        <table class="min-w-full divide-y divide-slate-200">
-            <thead class="bg-slate-50">
+    <div class="panel overflow-hidden">
+        <table class="data-table">
+            <caption class="sr-only">Filamentos</caption>
+            <thead>
             <tr>
-                <th class="table-th">Nombre</th>
-                <th class="table-th">Tipo</th>
-                <th class="table-th">Marca</th>
-                <th class="table-th text-right">Precio / kg</th>
-                <th class="table-th text-right">Cotizaciones</th>
-                <th class="table-th">Estado</th>
-                <th class="table-th"></th>
+                <th scope="col">Nombre</th>
+                <th scope="col">Tipo</th>
+                <th scope="col">Marca</th>
+                <th scope="col" class="num">Precio por kg</th>
+                <th scope="col" class="num">Cotizaciones</th>
+                <th scope="col">Estado</th>
+                <th scope="col"><span class="sr-only">Acciones</span></th>
             </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100">
+            <tbody>
             @forelse ($filaments as $filament)
-                <tr wire:key="filament-{{ $filament->id }}" @class(['opacity-50' => ! $filament->active])>
-                    <td class="table-td font-medium text-slate-900">{{ $filament->name }}</td>
-                    <td class="table-td">{{ $filament->type ?? '—' }}</td>
-                    <td class="table-td">{{ $filament->brand ?? '—' }}</td>
-                    <td class="table-td text-right tabular-nums whitespace-nowrap">{{ money($filament->price_per_kg) }}</td>
-                    <td class="table-td text-right tabular-nums whitespace-nowrap">{{ $filament->quotes_count }}</td>
-                    <td class="table-td">
-                        <button type="button" wire:click="toggle({{ $filament->id }})"
-                                @class(['rounded-full px-2 py-0.5 text-xs font-medium', 'bg-green-100 text-green-700' => $filament->active, 'bg-slate-200 text-slate-600' => ! $filament->active])>
-                            {{ $filament->active ? 'Activo' : 'Inactivo' }}
-                        </button>
+                <tr wire:key="filament-{{ $filament->id }}" @class(['text-ink-soft' => ! $filament->active])>
+                    <td class="max-w-56 truncate font-medium" title="{{ $filament->name }}">{{ $filament->name }}</td>
+                    <td>{{ $filament->type ?? '—' }}</td>
+                    <td class="max-w-40 truncate" title="{{ $filament->brand }}">{{ $filament->brand ?? '—' }}</td>
+                    <td class="num">{{ money($filament->price_per_kg) }}</td>
+                    <td class="num">{{ $filament->quotes_count }}</td>
+                    <td>
+                        <span @class(['badge-success' => $filament->active, 'badge-neutral' => ! $filament->active])>{{ $filament->active ? 'Activo' : 'Inactivo' }}</span>
                     </td>
-                    <td class="table-td text-right whitespace-nowrap">
-                        <button type="button" class="btn-secondary px-3 py-1" wire:click="edit({{ $filament->id }})">Editar</button>
-                        <button type="button" class="btn-danger px-3 py-1" wire:click="delete({{ $filament->id }})"
-                                wire:confirm="¿Eliminar el filamento «{{ $filament->name }}»? Las cotizaciones guardadas no se borran.">Eliminar</button>
+                    <td class="text-right whitespace-nowrap">
+                        <button type="button" class="btn-secondary btn-sm" wire:click="edit({{ $filament->id }})" aria-label="Editar {{ $filament->name }}">Editar</button>
+                        <button type="button" class="btn-secondary btn-sm" wire:click="toggle({{ $filament->id }})"
+                                aria-label="{{ $filament->active ? 'Desactivar' : 'Activar' }} {{ $filament->name }}">{{ $filament->active ? 'Desactivar' : 'Activar' }}</button>
+                        <x-confirm class="btn-quiet-danger btn-sm" action="delete({{ $filament->id }})" confirm="Eliminar filamento"
+                                   title="¿Eliminar el filamento «{{ $filament->name }}»?"
+                                   :message="($filament->quotes_count > 0
+                                        ? 'Se usó en '.$filament->quotes_count.' '.($filament->quotes_count === 1 ? 'cotización' : 'cotizaciones').'. Esas cotizaciones conservan los datos con los que se calcularon. '
+                                        : '')
+                                        .'Si solo querés dejar de usarlo, desactivalo: se conserva el perfil.'"
+                                   aria-label="Eliminar {{ $filament->name }}">Eliminar</x-confirm>
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="7" class="table-td py-8 text-center text-slate-500">Todavía no cargaste filamentos.</td></tr>
+                <tr>
+                    <td colspan="7" class="py-10 text-center">
+                        <p class="font-medium">Todavía no cargaste filamentos.</p>
+                        <p class="mt-1 text-ink-soft">Con un filamento cargado, la calculadora completa el precio por kilo sola.</p>
+                    </td>
+                </tr>
             @endforelse
             </tbody>
         </table>

@@ -1,64 +1,71 @@
 <div>
-    <a href="{{ route('quotes.index') }}" wire:navigate class="mb-3 inline-block text-sm text-slate-500 hover:text-slate-800">← Volver al historial</a>
-
-    <header class="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-            <p class="text-sm text-slate-500">Cotización N° {{ str_pad($quote->id, 4, '0', STR_PAD_LEFT) }} · {{ local_datetime($quote->created_at) }}</p>
-            <h1 class="text-2xl font-semibold">{{ $quote->part_name }}</h1>
-            @if ($quote->client)
-                <p class="text-sm text-slate-600">Cliente: {{ $quote->client }}</p>
+    <x-page-header :title="$quote->part_name" :back="$backUrl" back-label="Historial">
+        <x-slot:meta>
+            <p class="mt-1 text-ink-soft">
+                Cotización N° {{ $quote->number() }} · {{ local_datetime($quote->created_at) }}
+                @if ($quote->client) · Cliente: {{ $quote->client }} @endif
+            </p>
+        </x-slot:meta>
+        <x-slot:actions>
+            <button type="button" class="btn-primary" wire:click="exportPdf(false)" wire:loading.attr="disabled" wire:target="exportPdf">
+                <span wire:loading.remove wire:target="exportPdf">PDF para el cliente</span>
+                <span wire:loading wire:target="exportPdf">Generando PDF…</span>
+            </button>
+            <button type="button" class="btn-secondary" wire:click="exportPdf(true)" wire:loading.attr="disabled" wire:target="exportPdf">PDF con desglose</button>
+            @if ($hasDraft)
+                <x-confirm class="btn-secondary" action="requote()" confirm="Reemplazar borrador" tone="primary"
+                           title="¿Reemplazar el borrador actual?"
+                           message="Tenés una cotización sin guardar en la pantalla Cotización. Recotizar esta pieza la reemplaza.">
+                    Recotizar con precios actuales
+                </x-confirm>
+            @else
+                <button type="button" class="btn-secondary" wire:click="requote">Recotizar con precios actuales</button>
             @endif
-        </div>
-        <div class="flex flex-wrap gap-2">
-            <a href="{{ route('calculator', ['desde' => $quote->id]) }}" class="btn-secondary"
-               title="Abre la calculadora con esta pieza y los precios actuales">Recotizar con precios actuales</a>
-            <button type="button" class="btn-secondary" wire:click="exportPdf(false)">PDF para el cliente</button>
-            <button type="button" class="btn-secondary" wire:click="exportPdf(true)">PDF con desglose</button>
-            <button type="button" class="btn-danger" wire:click="delete"
-                    wire:confirm="¿Eliminar esta cotización?">Eliminar</button>
-        </div>
-    </header>
+            <x-confirm class="btn-quiet-danger" action="delete()" confirm="Eliminar cotización"
+                       title="¿Eliminar la cotización N° {{ $quote->number() }}?"
+                       message="«{{ $quote->part_name }}» se elimina del historial y no se puede recuperar. Los perfiles de impresora y filamento no cambian.">
+                Eliminar
+            </x-confirm>
+        </x-slot:actions>
+    </x-page-header>
 
-    <div class="grid gap-6 lg:grid-cols-5">
-        <div class="space-y-6 lg:col-span-3">
-            <section class="card">
-                <h2 class="mb-4 text-base font-semibold">Datos usados</h2>
-                <dl class="grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
-                    <div class="flex justify-between"><dt class="text-slate-500">Peso</dt><dd class="tabular-nums">{{ num($quote->weight_grams) }} g</dd></div>
-                    <div class="flex justify-between"><dt class="text-slate-500">Tiempo</dt><dd class="tabular-nums">{{ $quote->durationLabel() }}</dd></div>
-                    <div class="flex justify-between"><dt class="text-slate-500">Impresora</dt><dd>{{ $quote->printer_name ?? 'Manual' }}</dd></div>
-                    <div class="flex justify-between"><dt class="text-slate-500">Consumo</dt><dd class="tabular-nums">{{ num($quote->power_kw, 4) }} kW</dd></div>
-                    <div class="flex justify-between"><dt class="text-slate-500">Filamento</dt><dd>{{ $quote->filament_name ?? 'Manual' }}</dd></div>
-                    <div class="flex justify-between"><dt class="text-slate-500">Valor 1 kg</dt><dd class="tabular-nums">{{ money($quote->price_per_kg) }}</dd></div>
-                    <div class="flex justify-between"><dt class="text-slate-500">Valor kWh</dt><dd class="tabular-nums">{{ money($quote->kwh_price, 2) }}</dd></div>
-                    <div class="flex justify-between"><dt class="text-slate-500">Amortización</dt><dd class="tabular-nums">{{ num($quote->amortization_pct) }} %</dd></div>
-                    <div class="flex justify-between"><dt class="text-slate-500">Otras variables</dt><dd class="tabular-nums">{{ num($quote->other_pct) }} %</dd></div>
-                    <div class="flex justify-between"><dt class="text-slate-500">Utilidad</dt><dd class="tabular-nums">{{ num($quote->profit_pct) }} %</dd></div>
+    <div class="grid items-start gap-6 @3xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div class="space-y-4">
+            <section class="panel p-4" aria-labelledby="sec-datos">
+                <h2 id="sec-datos" class="section-title mb-1">Datos usados</h2>
+                <p class="mb-3 text-ink-soft">Quedaron guardados al cotizar: no cambian si después modificás tarifas, impresoras o filamentos.</p>
+                <dl class="grid gap-x-8 @lg:grid-cols-2">
+                    @foreach ([
+                        'Peso' => num($quote->weight_grams).' g',
+                        'Tiempo de impresión' => $quote->durationLabel(),
+                        'Impresora' => $quote->printer_name ?? 'Manual (sin perfil)',
+                        'Potencia al imprimir' => num($quote->power_kw, 4).' kW',
+                        'Filamento' => $quote->filament_name ?? 'Manual (sin perfil)',
+                        'Precio del filamento' => money($quote->price_per_kg).' por kg',
+                        'Tarifa eléctrica' => money($quote->kwh_price, 2).' por kWh',
+                        'Amortización y mantención' => num($quote->amortization_pct).' %',
+                        'Otras variables' => num($quote->other_pct).' %',
+                        'Utilidad (recargo sobre el costo)' => num($quote->profit_pct).' %',
+                    ] as $term => $value)
+                        <div class="flex items-baseline justify-between gap-4 border-b border-line py-2">
+                            <dt class="text-ink-soft">{{ $term }}</dt>
+                            <dd class="text-right font-medium tabular-nums">{{ $value }}</dd>
+                        </div>
+                    @endforeach
                 </dl>
             </section>
 
             @if ($quote->notes)
-                <section class="card">
-                    <h2 class="mb-2 text-base font-semibold">Notas</h2>
-                    <p class="whitespace-pre-line text-sm text-slate-700">{{ $quote->notes }}</p>
+                <section class="panel p-4" aria-labelledby="sec-notas">
+                    <h2 id="sec-notas" class="section-title mb-2">Notas</h2>
+                    <p class="break-words whitespace-pre-line">{{ $quote->notes }}</p>
                 </section>
             @endif
         </div>
 
-        <section class="card lg:col-span-2">
-            <h2 class="mb-4 text-base font-semibold">Resultado</h2>
-            <dl class="space-y-2 text-sm">
-                <div class="flex justify-between text-slate-500"><dt>Energía</dt><dd class="tabular-nums">{{ money($quote->energy_cost) }}</dd></div>
-                <div class="flex justify-between text-slate-500"><dt>Material</dt><dd class="tabular-nums">{{ money($quote->material_cost) }}</dd></div>
-                <div class="flex justify-between border-t border-slate-100 pt-2"><dt>Costo de impresión</dt><dd class="tabular-nums font-medium">{{ money($quote->base_cost) }}</dd></div>
-                <div class="flex justify-between"><dt>Con amortización/mantención</dt><dd class="tabular-nums font-medium">{{ money($quote->with_amortization) }}</dd></div>
-                <div class="flex justify-between"><dt>Con otras variables</dt><dd class="tabular-nums font-medium">{{ money($quote->with_other) }}</dd></div>
-            </dl>
-            <div class="mt-5 rounded-lg bg-brand-600 px-4 py-4 text-white">
-                <div class="text-xs uppercase tracking-wide text-white/80">Precio final</div>
-                <div class="text-3xl font-semibold tabular-nums">{{ money($quote->final_price) }}</div>
-                <div class="mt-1 text-xs text-white/80">Ganancia: {{ money($quote->final_price - $quote->with_other) }}</div>
-            </div>
+        <section class="panel p-4 @3xl:sticky @3xl:top-6" aria-labelledby="sec-resultado">
+            <h2 id="sec-resultado" class="section-title mb-3">Resultado</h2>
+            <x-quote-result :input="$quote->input()" :result="$quote->breakdown()"/>
         </section>
     </div>
 </div>

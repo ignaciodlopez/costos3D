@@ -6,11 +6,13 @@ use App\Models\Quote;
 use App\Models\Setting;
 use App\Services\FileSaver;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 #[Title('Historial · Costos3D')]
 class Index extends Component
@@ -26,7 +28,7 @@ class Index extends Component
     #[Url(as: 'hasta', except: '')]
     public string $dateTo = '';
 
-    public function updated($property): void
+    public function updated(string $property): void
     {
         if (in_array($property, ['search', 'dateFrom', 'dateTo'], true)) {
             $this->resetPage();
@@ -42,12 +44,13 @@ class Index extends Component
     public function delete(Quote $quote): void
     {
         $quote->delete();
-        session()->flash('status', "Cotización «{$quote->part_name}» eliminada.");
+        $this->dispatch('notify', message: "Cotización N° {$quote->number()} eliminada.");
     }
 
+    /** @return Builder<Quote> */
     private function query(): Builder
     {
-        $tz = Setting::get('timezone') ?: 'UTC';
+        $tz = Setting::timezone();
 
         return Quote::query()
             ->when(trim($this->search) !== '', function (Builder $q) {
@@ -72,7 +75,7 @@ class Index extends Component
         return (bool) preg_match('/^\d{4}-\d{2}-\d{2}$/', $value);
     }
 
-    public function exportCsv()
+    public function exportCsv(): ?StreamedResponse
     {
         $rows = $this->query()->get();
 
@@ -101,8 +104,7 @@ class Index extends Component
         $result = app(FileSaver::class)->save('cotizaciones-'.now()->format('Y-m-d').'.csv', $csv, 'CSV (Excel)', ['csv']);
 
         if (is_string($result)) {
-            session()->flash('status', 'Historial exportado.');
-            $this->redirectRoute('quotes.index', navigate: true);
+            $this->dispatch('notify', message: 'Historial exportado a '.$result);
 
             return null;
         }
@@ -111,18 +113,26 @@ class Index extends Component
     }
 
     /** Número con coma decimal para que Excel en español lo reconozca. */
-    private function decimal(float $value): string
+    private function decimal(mixed $value): string
     {
-        return str_replace('.', ',', (string) round($value, 4));
+        return str_replace('.', ',', (string) $value);
     }
 
-    public function render()
+    public function render(): View
     {
         $query = $this->query();
+        $quotes = (clone $query)->paginate(15);
+
+        // Si se eliminó la última cotización de la página, volver a la anterior en vez de mostrar una página vacía.
+        if ($quotes->isEmpty() && $quotes->currentPage() > 1) {
+            $this->setPage($quotes->lastPage());
+            $quotes = (clone $query)->paginate(15);
+        }
 
         return view('livewire.quotes.index', [
-            'quotes' => (clone $query)->paginate(15),
-            'total' => (clone $query)->count(),
+            'quotes' => $quotes,
+            'total' => $quotes->total(),
+            'filtered' => $this->search !== '' || $this->dateFrom !== '' || $this->dateTo !== '',
         ]);
     }
 }

@@ -4,34 +4,62 @@ namespace App\Livewire\Quotes;
 
 use App\Models\Quote;
 use App\Services\FileSaver;
-use Barryvdh\DomPDF\Facade\Pdf;
-use Illuminate\Support\Str;
+use App\Services\QuotePdf;
+use App\Support\QuoteDraft;
+use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Log;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 #[Title('Cotización · Costos3D')]
 class Show extends Component
 {
     public Quote $quote;
 
-    public function exportPdf(bool $detailed = false)
+    /** Historial con los filtros y la página desde donde se llegó, para volver al mismo lugar. */
+    #[Locked]
+    public string $backUrl = '';
+
+    public function mount(Quote $quote): void
     {
-        $pdf = Pdf::loadView('pdf.quote', ['quote' => $this->quote, 'detailed' => $detailed])
-            ->setPaper('a4')
-            ->output();
+        $this->quote = $quote;
+        $this->backUrl = $this->historyUrl();
+    }
 
-        $filename = sprintf(
-            'cotizacion-%s-%s%s.pdf',
-            str_pad($this->quote->id, 4, '0', STR_PAD_LEFT),
-            Str::slug($this->quote->part_name) ?: 'pieza',
-            $detailed ? '-detalle' : ''
-        );
+    /** Vuelve al historial como estaba (búsqueda, fechas, página), solo si se venía de ahí. */
+    private function historyUrl(): string
+    {
+        $index = route('quotes.index');
+        $previous = url()->previous($index);
 
-        $result = app(FileSaver::class)->save($filename, $pdf, 'PDF', ['pdf']);
+        $sameHost = parse_url($previous, PHP_URL_HOST) === parse_url($index, PHP_URL_HOST);
+        $samePath = parse_url($previous, PHP_URL_PATH) === parse_url($index, PHP_URL_PATH);
+
+        return $sameHost && $samePath ? $previous : $index;
+    }
+
+    public function exportPdf(bool $detailed = false): ?StreamedResponse
+    {
+        try {
+            $pdf = app(QuotePdf::class);
+            $result = app(FileSaver::class)->save(
+                $pdf->filename($this->quote, $detailed),
+                $pdf->render($this->quote, $detailed),
+                'PDF',
+                ['pdf'],
+            );
+        } catch (Throwable $e) {
+            Log::error('No se pudo generar el PDF de una cotización.', ['exception' => $e::class]);
+            $this->dispatch('notify', message: 'No se pudo generar el PDF. Probá de nuevo.', type: 'error');
+
+            return null;
+        }
 
         if (is_string($result)) {
-            session()->flash('status', 'PDF guardado en '.$result);
-            $this->redirectRoute('quotes.show', ['quote' => $this->quote], navigate: true);
+            $this->dispatch('notify', message: 'PDF guardado en '.$result);
 
             return null;
         }
@@ -39,17 +67,24 @@ class Show extends Component
         return $result;
     }
 
-    public function delete(): void
+    /** Abre la calculadora con esta pieza y los precios de hoy. La cotización original no se toca. */
+    public function requote(): void
     {
-        $name = $this->quote->part_name;
-        $this->quote->delete();
+        QuoteDraft::put(QuoteDraft::fromQuote($this->quote));
 
-        session()->flash('status', "Cotización «{$name}» eliminada.");
-        $this->redirectRoute('quotes.index', navigate: true);
+        $this->redirectRoute('calculator', navigate: true);
     }
 
-    public function render()
+    public function delete(): void
     {
-        return view('livewire.quotes.show');
+        $this->quote->delete();
+
+        session()->flash('status', "Cotización N° {$this->quote->number()} eliminada.");
+        $this->redirect($this->backUrl, navigate: true);
+    }
+
+    public function render(): View
+    {
+        return view('livewire.quotes.show', ['hasDraft' => QuoteDraft::exists()]);
     }
 }

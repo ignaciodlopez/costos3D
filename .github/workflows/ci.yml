@@ -1,0 +1,99 @@
+name: CI y publicación
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Lint y tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, intl, sqlite3, pdo_sqlite, gd, zip
+          coverage: none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Dependencias
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress --no-scripts
+          composer dump-autoload --no-interaction
+          cp .env.example .env
+          php artisan key:generate
+          npm ci
+          npm run build
+
+      - name: Lint (Pint y PHPStan)
+        run: composer lint
+
+      - name: Tests
+        run: php artisan test
+
+  release:
+    name: Instalador de Windows
+    # Solo al subir un tag como v1.2.0, y solo si lint y tests pasaron.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: tests
+    runs-on: windows-latest
+    permissions:
+      contents: write   # crear el release y adjuntar el instalador
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, intl, sqlite3, pdo_sqlite, gd, zip
+          coverage: none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Dependencias
+        shell: bash
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress --no-dev --no-scripts
+          composer dump-autoload --no-interaction
+          cp .env.example .env
+          php artisan key:generate
+          npm ci
+
+      - name: Fijar la versión desde el tag
+        shell: bash
+        run: php artisan app:version "${GITHUB_REF_NAME#v}"
+
+      - name: Activar el actualizador
+        shell: bash
+        run: |
+          {
+            echo "NATIVEPHP_UPDATER_ENABLED=true"
+            echo "GITHUB_OWNER=${{ github.repository_owner }}"
+            echo "GITHUB_REPO=${{ github.event.repository.name }}"
+            # Si no fuera "release", el release queda en borrador y las apps instaladas no lo ven.
+            echo "GITHUB_RELEASE_TYPE=release"
+          } >> .env
+
+      - name: Generar y publicar el instalador
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Para firmar el instalador, agregar aquí los secrets AZURE_* y NATIVEPHP_AZURE_*
+          # (ver "Firma del instalador" en el README).
+        run: |
+          php artisan native:install --force --no-interaction
+          php artisan native:publish win x64 --no-interaction

@@ -2,97 +2,56 @@
 
 namespace App\Livewire;
 
+use App\Livewire\Concerns\ManagesCatalog;
+use App\Livewire\Forms\FilamentForm;
 use App\Models\Filament;
+use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
 #[Title('Filamentos · Costos3D')]
 class FilamentManager extends Component
 {
-    public const TYPES = ['PLA', 'PLA+', 'PETG', 'ABS', 'ASA', 'TPU', 'Nylon', 'PC', 'Otro'];
+    use ManagesCatalog;
 
-    public ?int $editingId = null;
-
-    public string $name = '';
-
-    public ?string $type = 'PLA';
-
-    public ?string $brand = '';
-
-    public $price_per_kg = '';
-
-    public bool $active = true;
-
-    public bool $showForm = false;
-
-    public function create(): void
-    {
-        $this->resetForm();
-        $this->showForm = true;
-    }
+    public FilamentForm $form;
 
     public function edit(Filament $filament): void
     {
         $this->resetValidation();
-        $this->editingId = $filament->id;
-        $this->name = $filament->name;
-        $this->type = $filament->type;
-        $this->brand = $filament->brand;
-        $this->price_per_kg = (string) $filament->price_per_kg;
-        $this->active = $filament->active;
+        $this->form->edit($filament);
         $this->showForm = true;
     }
 
     public function save(): void
     {
-        $this->price_per_kg = str_replace(',', '.', (string) $this->price_per_kg);
+        $isNew = $this->form->filament === null;
+        $filament = $this->form->save();
 
-        $data = $this->validate([
-            'name' => ['required', 'string', 'max:100'],
-            'type' => ['nullable', 'string', 'max:30'],
-            'brand' => ['nullable', 'string', 'max:60'],
-            'price_per_kg' => ['required', 'numeric', 'min:0'],
-            'active' => ['boolean'],
-        ]);
-
-        $data['brand'] = $data['brand'] ?: null;
-
-        $this->editingId
-            ? Filament::query()->findOrFail($this->editingId)->update($data)
-            : Filament::query()->create($data);
-
-        session()->flash('status', $this->editingId ? 'Filamento actualizado.' : 'Filamento creado.');
-        $this->redirectRoute('filaments', navigate: true);
+        $this->finish($isNew ? "Filamento «{$filament->name}» agregado." : "Cambios de «{$filament->name}» guardados.");
     }
 
     public function toggle(Filament $filament): void
     {
         $filament->update(['active' => ! $filament->active]);
+
+        $this->dispatch('notify', message: $filament->active
+            ? "«{$filament->name}» activado: aparece en la calculadora."
+            : "«{$filament->name}» desactivado: ya no aparece en la calculadora.");
     }
 
     public function delete(Filament $filament): void
     {
         $filament->delete();
-        session()->flash('status', 'Filamento eliminado. Las cotizaciones guardadas conservan sus datos.');
-        $this->redirectRoute('filaments', navigate: true);
+
+        $this->finish("Filamento «{$filament->name}» eliminado. Las cotizaciones guardadas conservan sus datos.");
     }
 
-    public function cancel(): void
-    {
-        $this->resetForm();
-    }
-
-    private function resetForm(): void
-    {
-        $this->resetValidation();
-        $this->reset('editingId', 'name', 'type', 'brand', 'price_per_kg', 'active', 'showForm');
-    }
-
-    public function render()
+    public function render(): View
     {
         return view('livewire.filament-manager', [
             'filaments' => Filament::query()->withCount('quotes')->orderByDesc('active')->orderBy('name')->get(),
-            'types' => self::TYPES,
+            'types' => Filament::TYPES,
         ]);
     }
 }

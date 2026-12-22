@@ -1,69 +1,352 @@
 @import 'tailwindcss';
 
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../vendor/livewire/livewire/src/Features/SupportPagination/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 @source '../**/*.blade.php';
 @source '../**/*.js';
 @source '../../app/**/*.php';
 
+/*
+ * Sistema de diseño de Costos3D.
+ * Todas las decisiones visuales (color, tipografía, espaciado, radios) viven acá;
+ * las pantallas solo usan estos tokens y los componentes de más abajo.
+ */
 @theme {
-    /* App de escritorio sin internet: usamos la fuente del sistema. */
-    --font-sans: 'Segoe UI', ui-sans-serif, system-ui, sans-serif, 'Segoe UI Emoji';
+    /* App de escritorio sin internet: tipografía del sistema, nada de fuentes remotas. */
+    --font-sans: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+    --font-mono: 'Cascadia Mono', Consolas, ui-monospace, monospace;
 
-    --color-brand-50: oklch(0.97 0.02 250);
-    --color-brand-100: oklch(0.93 0.04 250);
-    --color-brand-500: oklch(0.58 0.17 255);
-    --color-brand-600: oklch(0.51 0.17 258);
-    --color-brand-700: oklch(0.44 0.15 260);
+    /* Escala tipográfica: texto 14 px, secciones 16 px, títulos 24 px, precio 28 px. */
+    --text-xs: 0.75rem;
+    --text-xs--line-height: 1rem;
+    --text-sm: 0.875rem;
+    --text-sm--line-height: 1.25rem;
+    --text-base: 0.875rem;
+    --text-base--line-height: 1.375rem;
+    --text-lg: 1rem;
+    --text-lg--line-height: 1.5rem;
+    --text-2xl: 1.5rem;
+    --text-2xl--line-height: 2rem;
+    --text-price: 1.75rem;
+    --text-price--line-height: 2.25rem;
+
+    /* Radios moderados. */
+    --radius-sm: 3px;
+    --radius-md: 4px;
+    --radius-lg: 6px;
+
+    /* Superficies y texto. Los grises llevan un toque de azul para combinar con el color principal. */
+    --color-canvas: oklch(0.972 0.004 240);
+    --color-surface: oklch(1 0 0);
+    --color-subtle: oklch(0.955 0.005 240);
+    --color-line: oklch(0.905 0.006 240);
+    --color-line-strong: oklch(0.78 0.01 240);
+    --color-ink: oklch(0.24 0.012 250);
+    --color-ink-soft: oklch(0.43 0.012 250);
+    --color-ink-faint: oklch(0.5 0.012 250);
+
+    /* Color principal: azul petróleo. Con texto blanco da contraste AA. */
+    --color-brand-50: oklch(0.965 0.016 225);
+    --color-brand-100: oklch(0.925 0.035 225);
+    --color-brand-600: oklch(0.49 0.105 235);
+    --color-brand-700: oklch(0.42 0.095 238);
+    --color-brand-800: oklch(0.36 0.08 240);
+
+    /* Colores semánticos: cada uno con fondo, borde y texto legible sobre ese fondo. */
+    --color-success-50: oklch(0.965 0.03 155);
+    --color-success-200: oklch(0.88 0.07 155);
+    --color-success-700: oklch(0.42 0.1 155);
+
+    --color-warning-50: oklch(0.97 0.035 85);
+    --color-warning-200: oklch(0.89 0.09 85);
+    --color-warning-700: oklch(0.45 0.09 65);
+
+    --color-danger-50: oklch(0.965 0.02 25);
+    --color-danger-200: oklch(0.88 0.07 25);
+    --color-danger-600: oklch(0.5 0.17 25);
+    --color-danger-700: oklch(0.43 0.15 25);
+
+    /* Fondo de los botones principal y destructivo (texto blanco encima). Aparte del color de acento
+       para que en el tema oscuro el acento pueda ser claro y el botón seguir siendo legible. */
+    --color-action: oklch(0.49 0.105 235);
+    --color-action-hover: oklch(0.42 0.095 238);
+    --color-action-active: oklch(0.36 0.08 240);
+    --color-danger-action: oklch(0.5 0.17 25);
+    --color-danger-action-hover: oklch(0.43 0.15 25);
 }
 
+/*
+ * Tema oscuro (el predeterminado): fondos gris azulado, no negro puro, y texto fuera de blanco puro
+ * para cansar menos la vista. Solo redefine los tokens; ninguna pantalla tiene colores propios.
+ */
+/* Sin atributo también es oscuro: al navegar, Livewire reemplaza los atributos de <html> un instante y
+   así no hay destello blanco. Solo el tema claro lo pide explícitamente. */
+html:not([data-theme='light']) {
+    color-scheme: dark;
+
+    --color-canvas: oklch(0.19 0.01 250);
+    --color-surface: oklch(0.235 0.012 250);
+    --color-subtle: oklch(0.28 0.012 250);
+    --color-line: oklch(0.32 0.012 250);
+    --color-line-strong: oklch(0.56 0.015 250);
+    --color-ink: oklch(0.9 0.006 250);
+    --color-ink-soft: oklch(0.76 0.01 250);
+    --color-ink-faint: oklch(0.68 0.01 250);
+
+    --color-brand-50: oklch(0.3 0.045 232);
+    --color-brand-100: oklch(0.36 0.055 232);
+    --color-brand-600: oklch(0.68 0.11 230);
+    --color-brand-700: oklch(0.81 0.09 228);
+    --color-brand-800: oklch(0.88 0.06 228);
+
+    --color-success-50: oklch(0.28 0.05 155);
+    --color-success-200: oklch(0.42 0.08 155);
+    --color-success-700: oklch(0.83 0.11 155);
+
+    --color-warning-50: oklch(0.29 0.05 85);
+    --color-warning-200: oklch(0.46 0.09 85);
+    --color-warning-700: oklch(0.86 0.1 85);
+
+    --color-danger-50: oklch(0.29 0.06 25);
+    --color-danger-200: oklch(0.46 0.12 25);
+    --color-danger-600: oklch(0.72 0.15 25);
+    --color-danger-700: oklch(0.82 0.1 25);
+
+    --color-action: oklch(0.5 0.11 235);
+    --color-action-hover: oklch(0.45 0.1 235);
+    --color-action-active: oklch(0.4 0.09 235);
+    --color-danger-action: oklch(0.5 0.17 25);
+    --color-danger-action-hover: oklch(0.45 0.16 25);
+}
+
+@layer base {
+    html {
+        color-scheme: light;
+        background-color: var(--color-canvas);
+        scrollbar-gutter: stable;
+    }
+
+    body {
+        @apply bg-canvas font-sans text-base text-ink antialiased;
+    }
+
+    ::placeholder {
+        @apply text-ink-faint;
+        opacity: 1;
+    }
+
+    /* Foco siempre visible para quien navega con teclado. */
+    :focus-visible {
+        outline: 2px solid var(--color-brand-600);
+        outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
+    }
+}
+
+/* Bases compartidas: son @utility para poder combinarlas con @apply en las variantes. */
 @utility btn {
-    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex h-9 items-center justify-center gap-2 rounded-md border border-transparent px-4 font-medium whitespace-nowrap transition-colors select-none;
+    @apply disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@utility badge {
+    @apply inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-xs font-medium whitespace-nowrap;
+}
+
+@utility alert {
+    @apply flex items-start gap-3 rounded-md border px-3 py-2.5;
 }
 
 @layer components {
-    .field-label {
-        @apply mb-1 block text-sm font-medium text-slate-700;
-    }
-
-    .field-input {
-        @apply block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:bg-slate-100;
-    }
-
-    .field-help {
-        @apply mt-1 text-xs text-slate-500;
-    }
-
-    .field-error {
-        @apply mt-1 text-xs font-medium text-red-600;
-    }
-
-    .card {
-        @apply rounded-lg border border-slate-200 bg-white p-5 shadow-sm;
-    }
-
+    /* ---- Botones: 36 px de alto. Una acción principal por contexto. ---- */
     .btn-primary {
-        @apply btn bg-brand-600 text-white hover:bg-brand-700;
+        @apply btn bg-action text-white enabled:hover:bg-action-hover enabled:active:bg-action-active;
     }
 
     .btn-secondary {
-        @apply btn border border-slate-300 bg-white text-slate-700 hover:bg-slate-50;
+        @apply btn border-line-strong bg-surface text-ink enabled:hover:bg-subtle;
     }
 
+    /* Destructiva con confirmación (dentro del diálogo). */
     .btn-danger {
-        @apply btn text-red-600 hover:bg-red-50;
+        @apply btn bg-danger-action text-white enabled:hover:bg-danger-action-hover;
     }
 
-    .table-th {
-        @apply px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500;
+    /* Destructiva dentro de una fila o encabezado: texto rojo, sin relleno. */
+    .btn-quiet-danger {
+        @apply btn px-3 text-danger-700 enabled:hover:bg-danger-50;
     }
 
-    .table-td {
-        @apply px-4 py-2 text-sm text-slate-700;
+    .btn-sm {
+        @apply h-8 px-3;
+    }
+
+    /* Enlace con aspecto de acción de texto. */
+    .link {
+        @apply rounded-sm text-brand-700 underline underline-offset-2 hover:text-brand-800;
+    }
+
+    /* ---- Campos ---- */
+    .label {
+        @apply mb-1 block font-medium text-ink;
+    }
+
+    .hint {
+        @apply mt-1 text-xs text-ink-soft;
+    }
+
+    .error-text {
+        @apply mt-1 flex items-start gap-1 text-xs font-medium text-danger-700;
+    }
+
+    .input {
+        @apply block h-9 w-full rounded-md border border-line-strong bg-surface px-3 text-ink transition-colors;
+        @apply hover:border-ink-faint disabled:bg-subtle disabled:text-ink-soft;
+    }
+
+    textarea.input {
+        @apply h-auto min-h-18 py-2;
+    }
+
+    .input:focus-visible {
+        outline-offset: 0;
+        border-color: var(--color-brand-600);
+    }
+
+    .input[aria-invalid='true'] {
+        @apply border-danger-600;
+    }
+
+    /* Campo con unidad o moneda pegada: "400 | g", "$ | 277". */
+    .affix {
+        @apply inline-flex h-9 shrink-0 items-center border border-line-strong bg-subtle px-3 text-ink-soft;
+    }
+
+    .affix-start {
+        @apply -mr-px rounded-l-md;
+    }
+
+    .affix-end {
+        @apply -ml-px rounded-r-md;
+    }
+
+    .has-affix-start .input {
+        @apply rounded-l-none;
+    }
+
+    .has-affix-end .input {
+        @apply rounded-r-none;
+    }
+
+    .check {
+        @apply size-4 rounded-sm border-line-strong accent-brand-600;
+    }
+
+    /* ---- Estructura ---- */
+    .panel {
+        @apply rounded-lg border border-line bg-surface;
+    }
+
+    .section-title {
+        @apply text-lg font-semibold text-ink;
+    }
+
+    /* ---- Tablas ---- */
+    .data-table {
+        @apply w-full border-collapse text-left;
+    }
+
+    .data-table th {
+        @apply border-b border-line-strong bg-subtle px-3 py-2 text-xs font-semibold text-ink-soft;
+    }
+
+    .data-table td {
+        @apply border-b border-line px-3 py-2.5 align-middle;
+    }
+
+    .data-table tbody tr:last-child td {
+        @apply border-b-0;
+    }
+
+    .data-table .num {
+        @apply text-right tabular-nums whitespace-nowrap;
+    }
+
+    /* ---- Estados con texto (no solo color) ---- */
+    .badge-neutral {
+        @apply badge border-line-strong bg-subtle text-ink-soft;
+    }
+
+    .badge-success {
+        @apply badge border-success-200 bg-success-50 text-success-700;
+    }
+
+    .badge-warning {
+        @apply badge border-warning-200 bg-warning-50 text-warning-700;
+    }
+
+    .alert-info {
+        @apply alert border-brand-100 bg-brand-50 text-brand-800;
+    }
+
+    .alert-success {
+        @apply alert border-success-200 bg-success-50 text-success-700;
+    }
+
+    .alert-warning {
+        @apply alert border-warning-200 bg-warning-50 text-warning-700;
+    }
+
+    .alert-danger {
+        @apply alert border-danger-200 bg-danger-50 text-danger-700;
+    }
+
+    .kbd {
+        @apply rounded-sm border border-line-strong bg-surface px-1 font-mono text-xs text-ink-soft;
+    }
+
+    /* ---- Navegación ---- */
+    .nav-link {
+        @apply relative flex h-9 items-center gap-3 rounded-md px-3 font-medium text-ink-soft transition-colors hover:bg-subtle hover:text-ink;
+    }
+
+    .nav-link[aria-current='page'] {
+        @apply bg-brand-50 font-semibold text-brand-700;
+    }
+
+    /* Marca extra para la sección activa: no depende solo del color. */
+    .nav-link[aria-current='page']::before {
+        content: '';
+        @apply absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-brand-600;
+    }
+
+    .tab-link {
+        @apply -mb-px inline-flex h-10 items-center border-b-2 border-transparent px-3 font-medium text-ink-soft hover:text-ink;
+    }
+
+    .tab-link[aria-current='page'] {
+        @apply border-brand-600 font-semibold text-brand-700;
     }
 }
 
 [x-cloak] {
     display: none !important;
+}
+
+/* Diálogo de confirmación: <dialog> nativo, con foco atrapado y Esc para cerrar. */
+dialog.confirm-dialog {
+    @apply m-auto w-[min(28rem,calc(100vw-2rem))] rounded-lg border border-line-strong bg-surface p-0 text-ink;
+}
+
+dialog.confirm-dialog::backdrop {
+    background: oklch(0.12 0.02 250 / 0.6);
 }

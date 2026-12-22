@@ -18,12 +18,14 @@
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
+        "larastan/larastan": "^3.16",
         "laravel/pail": "^1.2.2",
         "laravel/pint": "^1.24",
         "laravel/sail": "^1.41",
         "mockery/mockery": "^1.6",
         "nunomaduro/collision": "^8.6",
-        "phpunit/phpunit": "^11.5.50"
+        "phpunit/phpunit": "^11.5.50",
+        "webmozart/assert": "^2.6"
     },
     "autoload": {
         "psr-4": {
@@ -79,6 +81,17 @@
         "native:dev": [
             "Composer\\Config::disableProcessTimeout",
             "npx concurrently -k -c \"#93c5fd,#c4b5fd\" \"php artisan native:run --no-interaction\" \"npm run dev\" --names=app,vite"
+        ],
+        "lint": [
+            "@php vendor/bin/pint --test",
+            "@php vendor/bin/phpstan analyse --memory-limit=1G --no-progress"
+        ],
+        "build:win": [
+            "@php artisan app:version patch",
+            "@php artisan native:build win x64"
+        ],
+        "publish:win": [
+            "@php artisan native:publish win x64"
         ]
     },
     "extra": {
@@ -96,5 +109,10 @@
         }
     },
     "minimum-stability": "stable",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "scripts-descriptions": {
+        "lint": "Revisa estilo (Pint) y tipos (Larastan)",
+        "build:win": "Sube la versión (patch) y genera el instalador de Windows",
+        "publish:win": "Genera el instalador y lo publica en GitHub Releases (requiere GITHUB_TOKEN)"
+    }
 }

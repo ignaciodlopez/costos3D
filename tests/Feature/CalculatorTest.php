@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Livewire\Calculator;
+use App\Livewire\Quotes;
 use App\Models\Filament;
 use App\Models\Printer;
 use App\Models\Quote;
@@ -20,12 +21,12 @@ class CalculatorTest extends TestCase
     {
         $this->get('/')
             ->assertOk()
-            ->assertSee('Calculadora de costos')
+            ->assertSee('Nueva cotización')
             ->assertSee('Artillery')
             ->assertSee('PLA genérico');
 
         Livewire::test(Calculator::class)
-            ->assertSet('powerKw', '0.35')
+            ->assertSet('powerKw', '0,35')
             ->assertSet('pricePerKg', '23000')
             ->assertSet('kwhPrice', '277')
             ->assertSet('amortizationPct', '40')
@@ -47,10 +48,11 @@ class CalculatorTest extends TestCase
     }
 
     #[Test]
-    public function it_accepts_comma_as_decimal_separator(): void
+    public function it_accepts_comma_and_thousands_separators(): void
     {
         Livewire::test(Calculator::class)
             ->set('powerKw', '0,35')
+            ->set('pricePerKg', '23.000')
             ->set('weightGrams', '400')
             ->set('hours', '16')
             ->assertSee('$ 42.145');
@@ -59,14 +61,27 @@ class CalculatorTest extends TestCase
     #[Test]
     public function selecting_a_printer_and_filament_fills_their_values(): void
     {
-        $printer = Printer::create(['name' => 'Ender 3', 'power_kw' => 0.27]);
-        $filament = Filament::create(['name' => 'PETG Rojo', 'type' => 'PETG', 'price_per_kg' => 30000]);
+        $printer = Printer::factory()->create(['power_kw' => '0.27']);
+        $filament = Filament::factory()->create(['price_per_kg' => 30000]);
 
         Livewire::test(Calculator::class)
             ->set('printerId', $printer->id)
-            ->assertSet('powerKw', '0.27')
+            ->assertSet('powerKw', '0,27')
             ->set('filamentId', $filament->id)
             ->assertSet('pricePerKg', '30000');
+    }
+
+    #[Test]
+    public function choosing_manual_keeps_the_typed_values(): void
+    {
+        Livewire::test(Calculator::class)
+            ->set('printerId', null)
+            ->assertSet('printerId', null)
+            ->assertSet('powerKw', '0,35')
+            ->set('powerKw', '0,5')
+            ->set('weightGrams', '100')
+            ->set('hours', '1')
+            ->assertSee('0,5 kWh × ');
     }
 
     #[Test]
@@ -76,7 +91,7 @@ class CalculatorTest extends TestCase
             ->set('weightGrams', '400')
             ->set('hours', '16')
             ->set('mins', '0')
-            ->set('partName', 'Soporte')
+            ->set('partName', '  Soporte  ')
             ->set('client', 'Juan')
             ->call('save')
             ->assertHasNoErrors()
@@ -85,15 +100,16 @@ class CalculatorTest extends TestCase
         $quote = Quote::firstOrFail();
         $this->assertSame('Soporte', $quote->part_name);
         $this->assertSame('Juan', $quote->client);
+        $this->assertNull($quote->notes);
         $this->assertSame('Artillery', $quote->printer_name);
         $this->assertSame(960, $quote->minutes);
-        $this->assertEqualsWithDelta(0.35, $quote->power_kw, 1e-9);
-        $this->assertEqualsWithDelta(10751.2, $quote->base_cost, 1e-6);
-        $this->assertEqualsWithDelta(42144.704, $quote->final_price, 1e-6);
+        $this->assertSame('0.3500', $quote->power_kw);
+        $this->assertSame('10751.2000', $quote->base_cost);
+        $this->assertSame('42144.7040', $quote->final_price);
 
         // Cambiar precios después no altera la cotización guardada.
         Filament::query()->update(['price_per_kg' => 99999]);
-        $this->assertEqualsWithDelta(42144.704, $quote->fresh()->final_price, 1e-6);
+        $this->assertSame('42144.7040', $quote->fresh()->final_price);
     }
 
     #[Test]
@@ -111,34 +127,60 @@ class CalculatorTest extends TestCase
     }
 
     #[Test]
+    public function invalid_numbers_show_a_validation_error(): void
+    {
+        Livewire::test(Calculator::class)
+            ->set('partName', 'Pieza')
+            ->set('weightGrams', 'abc')
+            ->set('hours', '1')
+            ->call('save')
+            ->assertHasErrors('weightGrams')
+            ->assertSee('Escribí un número.');
+    }
+
+    #[Test]
     public function negative_values_show_no_result(): void
     {
         Livewire::test(Calculator::class)
             ->set('weightGrams', '-5')
             ->set('hours', '1')
-            ->assertSee('Completá el peso');
+            ->assertSee('Todavía no hay un precio.')
+            ->assertSee('falta: peso');
     }
 
     #[Test]
     public function requoting_loads_the_piece_with_current_prices(): void
     {
-        $filament = Filament::firstOrFail();
-        $quote = Quote::create([
-            'part_name' => 'Vieja', 'client' => 'Ana', 'printer_id' => Printer::first()->id, 'filament_id' => $filament->id,
-            'weight_grams' => 120, 'minutes' => 135,
-            'power_kw' => 0.35, 'price_per_kg' => 10000, 'kwh_price' => 100,
-            'amortization_pct' => 40, 'other_pct' => 40, 'profit_pct' => 100,
-            'energy_cost' => 1, 'material_cost' => 1, 'base_cost' => 1, 'with_amortization' => 1, 'with_other' => 1, 'final_price' => 1,
+        $quote = Quote::factory()->piece(120, 135)->create([
+            'part_name' => 'Vieja',
+            'printer_id' => Printer::firstOrFail()->id,
+            'filament_id' => Filament::firstOrFail()->id,
+            'price_per_kg' => '10000.00', // precio de ese momento
         ]);
 
-        $this->get('/?desde='.$quote->id)->assertOk()->assertSee('Vieja');
+        Livewire::test(Quotes\Show::class, ['quote' => $quote])
+            ->call('requote')
+            ->assertRedirect(route('calculator'));
 
-        Livewire::withQueryParams(['desde' => $quote->id])
-            ->test(Calculator::class)
+        Livewire::test(Calculator::class)
             ->assertSet('partName', 'Vieja')
             ->assertSet('weightGrams', '120')
             ->assertSet('hours', '2')
             ->assertSet('mins', '15')
             ->assertSet('pricePerKg', '23000'); // precio actual, no el de la cotización
+    }
+
+    #[Test]
+    public function requoting_a_quote_whose_filament_was_deleted_uses_the_saved_price(): void
+    {
+        $filament = Filament::factory()->create();
+        $quote = Quote::factory()->create(['filament_id' => $filament->id, 'price_per_kg' => '31500.00']);
+        $filament->delete();
+
+        Livewire::test(Quotes\Show::class, ['quote' => $quote])->call('requote');
+
+        Livewire::test(Calculator::class)
+            ->assertSet('filamentId', null)
+            ->assertSet('pricePerKg', '31500');
     }
 }
