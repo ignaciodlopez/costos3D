@@ -101,7 +101,15 @@ return [
         'temp',
         'content',
         'node_modules',
+        'tests',
         '*/tests',
+        '*/Tests',
+        '*/docs',
+        // Mapas de depuración de JS (~5 MB) y documentación que la app instalada nunca lee.
+        '*.map',
+        '*.md',
+        'phpunit.xml',
+        '.phpunit.result.cache',
     ],
 
     /**
