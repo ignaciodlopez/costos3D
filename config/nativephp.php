@@ -216,6 +216,8 @@ return [
      */
     'prebuild' => [
         'npm run build',
+        // Hook del instalador que repara los accesos directos al actualizar (ver build-resources/installer.nsh).
+        'php build-resources/copy-installer-hook.php',
     ],
 
     'postbuild' => [
